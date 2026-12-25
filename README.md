@@ -97,3 +97,8 @@ No SoundCloud API secret is stored. The `client_id` is resolved at runtime from 
 3. Set entrypoint to `streamlit_app.py`.
 4. Deployment should install from `requirements.txt`.
 5. Keep cache files in the repo so cache-first mode works on cold start.
+
+## Maintenance
+
+- Dependencies in `requirements.txt` are monitored weekly via [Dependabot](.github/dependabot.yml), with minor and patch updates grouped together.
+
