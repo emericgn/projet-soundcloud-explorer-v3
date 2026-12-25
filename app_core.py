@@ -744,17 +744,23 @@ def render_graph_html(result: AnalysisResult, config: AppConfig | None = None) -
         focused_liked_nodes = {
             n
             for n, data in render_graph.nodes(data=True)
-            if data.get("kind") == "liked" and data.get("community") in focus_communities
+            if data.get("kind") == "liked"
+            and data.get("community") in focus_communities
+            and not (config.show_only_artists_to_discover and data.get("known", True))
         }
 
     seed_count = 0
     artists_to_discover_count = 0
     known_count = 0
+    rendered_node_ids: set[Any] = set()
     account_label = config.profile
 
     for node_id, data in render_graph.nodes(data=True):
         kind = data.get("kind")
         known = data.get("known", True)
+        if config.show_only_artists_to_discover and (kind == "liked") and known:
+            continue
+
         if kind == "seed":
             category = "seed"
             seed_count += 1
@@ -764,9 +770,6 @@ def render_graph_html(result: AnalysisResult, config: AppConfig | None = None) -
                 artists_to_discover_count += 1
             else:
                 known_count += 1
-
-        if config.show_only_artists_to_discover and (kind == "liked") and known:
-            continue
 
         label = data.get("label", str(node_id))
         community = data.get("community", None)
@@ -818,15 +821,17 @@ def render_graph_html(result: AnalysisResult, config: AppConfig | None = None) -
             degree=degree,
             focus=bool(focus),
         )
+        rendered_node_ids.add(node_id)
 
     for source, target in render_graph.edges():
-        if config.show_only_artists_to_discover:
-            if render_graph.nodes.get(source, {}).get("known", True) or render_graph.nodes.get(target, {}).get("known", True):
-                continue
+        if source not in rendered_node_ids or target not in rendered_node_ids:
+            continue
         net.add_edge(source, target, color="#2c3e50")
 
+    rendered_nodes_count = len(net.nodes)
+    rendered_edges_count = len(net.edges)
     graph_scope_label = "all" if config.graph_scope_mode == "all" else "focused"
-    graph_counts_line = f"Scope: {graph_scope_label} | Rendered: {result.graph_rendered_nodes:,} nodes / {result.graph_rendered_edges:,} edges"
+    graph_counts_line = f"Scope: {graph_scope_label} | Rendered: {rendered_nodes_count:,} nodes / {rendered_edges_count:,} edges"
     graph_note_line = (
         result.graph_sampling_note
         if config.graph_scope_mode == "focused"
